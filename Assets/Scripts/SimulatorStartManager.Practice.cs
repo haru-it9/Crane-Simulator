@@ -5,6 +5,7 @@ using UnityEngine.UI;
 public partial class SimulatorStartManager
 {
     private const int MinimumPracticeTrials = 8;
+    private const double MaximumPracticeTimeDifferenceSeconds = 3.0;
 
     [Header("Task Switch 練習")]
     [SerializeField, Tooltip("負の値の場合は実験のSourceクレーンを使います。")]
@@ -16,9 +17,8 @@ public partial class SimulatorStartManager
     private static readonly Vector2 PracticeTravelDistance = new Vector2(6f, 4f);
     [SerializeField] private float practiceStartLocalY = -1.56f;
     [SerializeField] private Vector2 practiceDisplayOrigin = new Vector2(1f, -1f);
-    [SerializeField, Min(0f)] private float practiceStableChangePercent = 5f;
     [SerializeField, Min(0.01f), Tooltip("練習終了に必要な直近3試行それぞれの上限時間（秒）。")]
-    private float practiceMaximumTrialSeconds = 40f;
+    private float practiceTrialTimeLimitSeconds = 35f;
     [SerializeField] private Text practiceStatusText;
 
     public static bool IsPracticeActive { get; private set; }
@@ -241,22 +241,21 @@ public partial class SimulatorStartManager
         practiceTimes.Add(duration);
         int count = practiceTimes.Count;
         Debug.Log($"練習 {count} 試行目: {duration:F2} 秒（{activePracticePickupCount} 枚）", this);
-        double limit = practiceStableChangePercent / 100.0;
         practiceCompleted = count >= MinimumPracticeTrials &&
-            practiceTimes[count - 3] <= practiceMaximumTrialSeconds &&
-            practiceTimes[count - 2] <= practiceMaximumTrialSeconds &&
-            duration <= practiceMaximumTrialSeconds &&
-            IsPracticeTimeStable(practiceTimes[count - 3], practiceTimes[count - 2], limit) &&
-            IsPracticeTimeStable(practiceTimes[count - 2], practiceTimes[count - 1], limit);
+            practiceTimes[count - 3] <= practiceTrialTimeLimitSeconds &&
+            practiceTimes[count - 2] <= practiceTrialTimeLimitSeconds &&
+            duration <= practiceTrialTimeLimitSeconds &&
+            IsPracticeTimeStable(practiceTimes[count - 3], practiceTimes[count - 2]) &&
+            IsPracticeTimeStable(practiceTimes[count - 2], practiceTimes[count - 1]);
 
         PreparePracticeTrial();
         if (practiceCompleted)
             SetPracticeStatus($"練習完了 · {count}試行\n最終 {duration:F2} 秒");
     }
 
-    private static bool IsPracticeTimeStable(double previous, double current, double limit)
+    private static bool IsPracticeTimeStable(double previous, double current)
     {
-        return previous > 0 && System.Math.Abs(current - previous) / previous <= limit;
+        return System.Math.Abs(current - previous) <= MaximumPracticeTimeDifferenceSeconds;
     }
 
     private void ResolvePracticeStartButtonText()
