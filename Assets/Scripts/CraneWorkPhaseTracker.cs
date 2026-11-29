@@ -405,6 +405,7 @@ public class CraneWorkPhaseTracker : MonoBehaviour
             return;
         }
 
+        AdvanceToRaisingStepWhenWeightMatches();
         EvaluateCurrentStep(deltaTime);
     }
 
@@ -863,6 +864,22 @@ public class CraneWorkPhaseTracker : MonoBehaviour
         }
 
         wasHoldingBoard = isHolding;
+    }
+
+    private void AdvanceToRaisingStepWhenWeightMatches()
+    {
+        if (CurrentVerticalSpeed <= 0f || CurrentStep == null || HasRaisingHeightCondition(CurrentStep)) return;
+
+        int raisingIndex = activeSteps.FindIndex(currentStepIndex + 1, HasRaisingHeightCondition);
+        if (raisingIndex < 0 || !IsSupportWeightWithinTarget(CurrentMajorPhase)) return;
+
+        CraneStatusManager.WorkPhase phase = CurrentMajorPhase;
+        while (isMonitoring && CurrentMajorPhase == phase && currentStepIndex < raisingIndex)
+        {
+            int previousIndex = currentStepIndex;
+            CompleteCurrentStep();
+            if (currentStepIndex != previousIndex + 1) break;
+        }
     }
 
     private void EvaluateCurrentStep(float deltaTime)
