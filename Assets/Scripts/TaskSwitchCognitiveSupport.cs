@@ -572,7 +572,8 @@ public class TaskSwitchCognitiveSupport : MonoBehaviour
         bool showAppropriateCurrent = CurrentRangeColoring && directionEnabled && currentFeedbackActive && currentGuidance == "ReadyToRaise";
         if (showAppropriateCurrent && currentLabelHighlighted)
             ResetCurrentInputLabel("CurrentInRange");
-        bool showCurrentAdjustment = MainStudySupport && needsCurrentOperation &&
+        bool showCurrentAdjustment = MainStudySupport && currentOperationPhase &&
+            unit != null && unit.IsDownwardMovementBlockedByTouchdown &&
             (currentGuidance == "IncreaseCurrent" || currentGuidance == "DecreaseCurrent" || currentGuidance == "SetCurrentToZero");
         SetCurrentHighlight(showCurrentHighlight || showAppropriateCurrent || showCurrentAdjustment ? 1f : 0f,
             showAppropriateCurrent, showCurrentAdjustment);
@@ -1031,6 +1032,6 @@ public class TaskSwitchCognitiveSupport : MonoBehaviour
             highlightColor = currentInputLabel.color;
         }
         foreach (LifMagAccumValueText display in currentValueDisplays)
-            if (display != null) display.SetCognitiveSupportHighlight(strength, highlightColor);
+            if (display != null) display.SetCognitiveSupportHighlight(strength, highlightColor, requiresTouchdown: !(MainStudySupport && appropriate));
     }
 }
