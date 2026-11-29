@@ -101,6 +101,7 @@ public class TaskSwitchCognitiveSupport : MonoBehaviour
         experimentManager.PilotSupport == TaskSwitchExperimentManager.PilotDirectionDisplay.Continuous;
     private bool currentHighlightWindowActive;
     private bool currentFeedbackActive;
+    private CraneStatusManager.WorkPhase? currentAdjustmentTouchdownPhase;
     private bool currentHighlightLatched, hasCurrentLiftSample;
     private float currentLiftBaselineLocalY, previousCurrentLiftLocalY;
     private CraneStatusManager.WorkPhase currentHighlightPhase;
@@ -575,9 +576,12 @@ public class TaskSwitchCognitiveSupport : MonoBehaviour
         // Pickup contact can be recorded by the tracker when the first board attaches.
         bool atCurrentAdjustmentTouchdown = unit != null && unit.IsDownwardMovementBlockedByTouchdown ||
             phase == CraneStatusManager.WorkPhase.LiftUp && tracker != null && tracker.IsAtObservedPickupTouchdown;
-        bool showCurrentAdjustment = MainStudySupport && currentOperationPhase &&
-            atCurrentAdjustmentTouchdown &&
-            (currentGuidance == "IncreaseCurrent" || currentGuidance == "DecreaseCurrent" || currentGuidance == "SetCurrentToZero");
+        if (currentAdjustmentTouchdownPhase != phase || currentGuidance == "ReadyToRaise")
+            currentAdjustmentTouchdownPhase = null;
+        if (MainStudySupport && currentOperationPhase && atCurrentAdjustmentTouchdown &&
+            currentGuidance != "ReadyToRaise")
+            currentAdjustmentTouchdownPhase = phase;
+        bool showCurrentAdjustment = MainStudySupport && currentAdjustmentTouchdownPhase == phase;
         SetCurrentHighlight(showCurrentHighlight || showAppropriateCurrent || showCurrentAdjustment ? 1f : 0f,
             showAppropriateCurrent, showCurrentAdjustment);
         if (!showDirection)
@@ -979,6 +983,7 @@ public class TaskSwitchCognitiveSupport : MonoBehaviour
     {
         ResetCurrentInputLabel(reason);
         currentFeedbackActive = false;
+        currentAdjustmentTouchdownPhase = null;
         HideArrows(reason);
         EndCurrentHighlight(reason);
     }
