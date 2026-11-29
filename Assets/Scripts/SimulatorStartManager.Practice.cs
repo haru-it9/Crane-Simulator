@@ -278,7 +278,8 @@ public partial class SimulatorStartManager
             bool isNewSession = practiceCsvPath == null;
             if (isNewSession)
             {
-                string folder = Path.Combine(Application.persistentDataPath, "PracticeData");
+                string dataRoot = Application.isEditor ? Application.dataPath : Application.persistentDataPath;
+                string folder = Path.Combine(dataRoot, "PracticeData");
                 Directory.CreateDirectory(folder);
                 practiceCsvPath = Path.Combine(folder, practiceCsvFileName);
             }
