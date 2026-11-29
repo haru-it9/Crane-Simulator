@@ -44,6 +44,7 @@ public partial class SimulatorStartManager
     }
 
     private readonly List<double> practiceTimes = new List<double>();
+    private string practiceCsvFileName;
     private string practiceCsvPath;
     private CraneOperationManager practiceOperation;
     private CraneInstance practiceCrane;
@@ -205,6 +206,7 @@ public partial class SimulatorStartManager
 
         practiceReady = false;
         practiceRunning = true;
+        practiceCsvFileName ??= BuildPracticeCsvFileName();
         practiceStartTime = ExperimentPauseManager.ActiveRealtime;
         practiceFinishTime = -1;
         if (startScreen != null) startScreen.SetActive(false);
@@ -258,6 +260,17 @@ public partial class SimulatorStartManager
             SetPracticeStatus($"練習完了 · {count}試行\n最終 {duration:F2} 秒");
     }
 
+    private string BuildPracticeCsvFileName()
+    {
+        string name = fileNameInputField != null ? fileNameInputField.text.Trim() : "";
+        foreach (char invalidChar in Path.GetInvalidFileNameChars())
+            name = name.Replace(invalidChar, '_');
+
+        string timestamp = System.DateTime.Now.ToString("yyyyMMdd_HHmmss_fffffff", CultureInfo.InvariantCulture);
+        string prefix = string.IsNullOrWhiteSpace(name) ? "practice" : name;
+        return $"{prefix}_{timestamp}.csv";
+    }
+
     private void AppendPracticeTrialCsv(int trialNumber, double durationSeconds)
     {
         try
@@ -267,8 +280,7 @@ public partial class SimulatorStartManager
             {
                 string folder = Path.Combine(Application.persistentDataPath, "PracticeData");
                 Directory.CreateDirectory(folder);
-                string timestamp = System.DateTime.Now.ToString("yyyyMMdd_HHmmss_fffffff", CultureInfo.InvariantCulture);
-                practiceCsvPath = Path.Combine(folder, $"practice_{timestamp}.csv");
+                practiceCsvPath = Path.Combine(folder, practiceCsvFileName);
             }
 
             using (var stream = new FileStream(practiceCsvPath, FileMode.Append, FileAccess.Write))
