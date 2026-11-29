@@ -24,11 +24,13 @@ public class LifMagAccumValueText : MonoBehaviour
     private Color defaultTextColor;
     private float supportHighlightStrength;
     private Color supportHighlightColor;
+    private bool supportHighlightRequiresTouchdown;
 
-    public void SetCognitiveSupportHighlight(float strength, Color highlightColor)
+    public void SetCognitiveSupportHighlight(float strength, Color highlightColor, bool requiresTouchdown = true)
     {
         supportHighlightStrength = Mathf.Clamp01(strength);
         supportHighlightColor = highlightColor;
+        supportHighlightRequiresTouchdown = requiresTouchdown;
         if (valueText == null) valueText = GetComponent<Text>();
         ApplyCognitiveSupportHighlight();
     }
@@ -48,7 +50,7 @@ public class LifMagAccumValueText : MonoBehaviour
         }
         CraneUnit crane = craneOperationManager != null ? craneOperationManager.CurrentCrane : null;
         bool isAtTouchdown = crane != null && crane.IsDownwardMovementBlockedByTouchdown;
-        float strength = isAtTouchdown ? supportHighlightStrength : 0f;
+        float strength = !supportHighlightRequiresTouchdown || isAtTouchdown ? supportHighlightStrength : 0f;
         valueText.color = Color.Lerp(defaultTextColor, supportHighlightColor, strength);
     }
 
