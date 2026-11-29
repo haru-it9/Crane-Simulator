@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -42,6 +44,7 @@ public partial class SimulatorStartManager
     }
 
     private readonly List<double> practiceTimes = new List<double>();
+    private string practiceCsvPath;
     private CraneOperationManager practiceOperation;
     private CraneInstance practiceCrane;
     private CraneWorkCycleController practiceCycle;
@@ -240,6 +243,7 @@ public partial class SimulatorStartManager
         double duration = practiceFinishTime - practiceStartTime;
         practiceTimes.Add(duration);
         int count = practiceTimes.Count;
+        AppendPracticeTrialCsv(count, duration);
         Debug.Log($"練習 {count} 試行目: {duration:F2} 秒（{activePracticePickupCount} 枚）", this);
         practiceCompleted = count >= MinimumPracticeTrials &&
             practiceTimes[count - 3] <= practiceTrialTimeLimitSeconds &&
@@ -252,6 +256,38 @@ public partial class SimulatorStartManager
         PreparePracticeTrial();
         if (practiceCompleted)
             SetPracticeStatus($"練習完了 · {count}試行\n最終 {duration:F2} 秒");
+    }
+
+    private void AppendPracticeTrialCsv(int trialNumber, double durationSeconds)
+    {
+        try
+        {
+            bool isNewSession = practiceCsvPath == null;
+            if (isNewSession)
+            {
+                string folder = Path.Combine(Application.persistentDataPath, "PracticeData");
+                Directory.CreateDirectory(folder);
+                string timestamp = System.DateTime.Now.ToString("yyyyMMdd_HHmmss_fffffff", CultureInfo.InvariantCulture);
+                practiceCsvPath = Path.Combine(folder, $"practice_{timestamp}.csv");
+            }
+
+            using (var stream = new FileStream(practiceCsvPath, FileMode.Append, FileAccess.Write))
+            using (var writer = new StreamWriter(stream))
+            {
+                if (stream.Length == 0) writer.WriteLine("TrialNumber,DurationSeconds");
+                writer.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0},{1:F3}", trialNumber, durationSeconds));
+            }
+
+            if (isNewSession) Debug.Log($"練習CSV保存先: {practiceCsvPath}", this);
+        }
+        catch (IOException ex)
+        {
+            Debug.LogError($"練習CSVの保存に失敗しました（第{trialNumber}試行）: {ex.Message}", this);
+        }
+        catch (System.UnauthorizedAccessException ex)
+        {
+            Debug.LogError($"練習CSVの保存に失敗しました（第{trialNumber}試行）: {ex.Message}", this);
+        }
     }
 
     private static bool IsPracticeTimeStable(double previous, double current)
