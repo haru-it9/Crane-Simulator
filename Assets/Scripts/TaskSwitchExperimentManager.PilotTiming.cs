@@ -22,32 +22,16 @@ public partial class TaskSwitchExperimentManager
         return window == 1 || window == 2 || window == 5 ? 1 : 2;
     }
 
-    private float GetMainStudyMovementDelay(int window, int longImmediateWindow, float fraction)
+    private float GetMainStudyMovementDelay(int window, float fraction)
     {
+        const int longRequestWindow = 1; // Zero-based index of the second request.
         if (switchMethod == TaskSwitchMethod.Immediate)
-            return window == longImmediateWindow ? 7f : Mathf.Lerp(2f, 3f, fraction);
+            return window == longRequestWindow ? 7f : Mathf.Lerp(2f, 3f, fraction);
         if (switchMethod == TaskSwitchMethod.CountdownOperatorInitiated)
-            return window == FindLongestMainStudyMovementWindow() ? 6f : Mathf.Lerp(2.5f, 4f, fraction);
+            return window == longRequestWindow ? 6f : Mathf.Lerp(2.5f, 4f, fraction);
         if (switchMethod == TaskSwitchMethod.OperatorInitiated)
             return Mathf.Lerp(2f, 10f, fraction);
         return MainStudyPlannedAxes(window) == 1 ? Mathf.Lerp(1f, 2f, fraction) : Mathf.Lerp(1.5f, 2f, fraction);
-    }
-
-    private int FindLongestMainStudyMovementWindow()
-    {
-        int longestWindow = -1;
-        float longestTravel = -1f;
-        for (int cycle = 1; cycle <= PilotRequiredSourceCycles; cycle++)
-        {
-            var work = SourceWorkCondition(cycle);
-            if (work == null) continue;
-            var previous = SourceWorkCondition(cycle - 1);
-            float move1 = Mathf.Abs(work.pickupZ - (previous != null ? previous.placementZ : work.placementZ));
-            float move2 = Mathf.Abs(work.placementZ - work.pickupZ);
-            if (move1 > longestTravel) { longestTravel = move1; longestWindow = (cycle - 1) * 2; }
-            if (move2 > longestTravel) { longestTravel = move2; longestWindow = (cycle - 1) * 2 + 1; }
-        }
-        return longestWindow;
     }
 
     private void SubscribeMainStudyMovementInput()
