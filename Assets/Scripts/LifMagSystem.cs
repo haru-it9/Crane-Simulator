@@ -117,10 +117,6 @@ public class LifMagSystem : MonoBehaviour
     private readonly HashSet<GameObject> interventionForcedAttachedBoards =
         new HashSet<GameObject>();
 
-    // Only CSV-preloaded Task Switch boards use current release without the
-    // transport/touchdown interlock. Pause and the 70A rearm gate still apply.
-    private bool allowTaskSwitchPreloadedCurrentRelease;
-
     public bool IsInputValueLiftMode =>
         liftJudgementMode == LiftJudgementMode.CurrentSliderInputByWeight;
 
@@ -278,18 +274,9 @@ public class LifMagSystem : MonoBehaviour
 
     private bool IsCurrentReleaseProtected(out string reason)
     {
-        // Preloaded experiment boards may bypass the transport policy, but placement
-        // must advance past touchdown before a low current can detach them.
-        var phase = workPhaseTracker?.CurrentMajorPhase;
-        if (allowTaskSwitchPreloadedCurrentRelease &&
-            craneOperationManager != null && craneOperationManager.IsTaskSwitchExperimentMode &&
-            phase != CraneStatusManager.WorkPhase.Place &&
-            phase != CraneStatusManager.WorkPhase.PlaceToTrack)
-        {
-            reason = string.Empty;
-            return false;
-        }
-        return IsBoardReleaseProtected(out reason);
+        bool isAtTouchdown = craneUnit != null && craneUnit.IsDownwardMovementBlockedByTouchdown;
+        reason = isAtTouchdown ? string.Empty : "TouchdownRequired";
+        return !isAtTouchdown;
     }
 
     private void ResolveWorkPhaseTracker()
@@ -768,6 +755,8 @@ public class LifMagSystem : MonoBehaviour
             return false;
         }
 
+        if (displayedCurrentA == 0f) return true;
+
         if (attachedWeightKg <= 0f)
         {
             return false;
@@ -846,7 +835,6 @@ public class LifMagSystem : MonoBehaviour
         }
 
         interventionForcedAttachedBoards.Remove(board);
-        if (!HasAttachedBoard) allowTaskSwitchPreloadedCurrentRelease = false;
         BoardAttachmentChanged?.Invoke(this, "BoardDetachedInsufficientCurrent", board.name);
 
         Debug.Log(
@@ -1385,7 +1373,6 @@ public class LifMagSystem : MonoBehaviour
         attachedHoldSensors.Clear();
 
         interventionForcedAttachedBoards.Clear();
-        allowTaskSwitchPreloadedCurrentRelease = false;
 
         isInterventionCurrentHoldMode = false;
         isTaskSwitchSafeCurrentHoldMode = false;
@@ -1663,7 +1650,6 @@ public class LifMagSystem : MonoBehaviour
             topY -= bounds.size.y;
         }
         Physics.SyncTransforms();
-        allowTaskSwitchPreloadedCurrentRelease = true;
         BoardAttachmentChanged?.Invoke(this, "TaskSwitchBoardsPreloaded",
             $"Count={boards.Count};MagnetBottomWorldY={surface.min.y};PlacementReleaseRequiresTouchdown=True");
         return true;
@@ -1795,7 +1781,6 @@ public class LifMagSystem : MonoBehaviour
         taskSwitchCurrentRearmCondition = CurrentRearmCondition.None;
 
         interventionForcedAttachedBoards.Clear();
-        allowTaskSwitchPreloadedCurrentRelease = false;
 
         CurrentSliderInput01 = 0f;
         CurrentElectricCurrentA = 0f;
