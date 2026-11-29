@@ -204,6 +204,14 @@ public class CraneWorkPhaseTracker : MonoBehaviour
     public bool IsMonitoring => isMonitoring;
     public bool IsMajorPhaseCompleted => majorPhaseCompleted;
 
+    public bool IsAtObservedPickupTouchdown =>
+        isMonitoring &&
+        CurrentMajorPhase == CraneStatusManager.WorkPhase.LiftUp &&
+        touchdownObserved && hasTouchdownReference &&
+        observedTouchdownKind == CraneWorkTouchdownKind.Pickup &&
+        TryGetLiftMagClearanceFromTouchdown(out float clearance) &&
+        Mathf.Abs(clearance) <= 0.001f;
+
     public bool IsPlacementTouchdownConfirmed =>
         isMonitoring &&
         touchdownObserved &&

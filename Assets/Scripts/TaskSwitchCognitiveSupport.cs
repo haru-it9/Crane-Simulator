@@ -572,8 +572,11 @@ public class TaskSwitchCognitiveSupport : MonoBehaviour
         bool showAppropriateCurrent = CurrentRangeColoring && directionEnabled && currentFeedbackActive && currentGuidance == "ReadyToRaise";
         if (showAppropriateCurrent && currentLabelHighlighted)
             ResetCurrentInputLabel("CurrentInRange");
+        // Pickup contact can be recorded by the tracker when the first board attaches.
+        bool atCurrentAdjustmentTouchdown = unit != null && unit.IsDownwardMovementBlockedByTouchdown ||
+            phase == CraneStatusManager.WorkPhase.LiftUp && tracker != null && tracker.IsAtObservedPickupTouchdown;
         bool showCurrentAdjustment = MainStudySupport && currentOperationPhase &&
-            unit != null && unit.IsDownwardMovementBlockedByTouchdown &&
+            atCurrentAdjustmentTouchdown &&
             (currentGuidance == "IncreaseCurrent" || currentGuidance == "DecreaseCurrent" || currentGuidance == "SetCurrentToZero");
         SetCurrentHighlight(showCurrentHighlight || showAppropriateCurrent || showCurrentAdjustment ? 1f : 0f,
             showAppropriateCurrent, showCurrentAdjustment);
@@ -1032,6 +1035,6 @@ public class TaskSwitchCognitiveSupport : MonoBehaviour
             highlightColor = currentInputLabel.color;
         }
         foreach (LifMagAccumValueText display in currentValueDisplays)
-            if (display != null) display.SetCognitiveSupportHighlight(strength, highlightColor, requiresTouchdown: !(MainStudySupport && appropriate));
+            if (display != null) display.SetCognitiveSupportHighlight(strength, highlightColor, requiresTouchdown: !(MainStudySupport && (appropriate || needsAdjustment)));
     }
 }
