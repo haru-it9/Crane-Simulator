@@ -797,7 +797,7 @@ public class TaskSwitchCognitiveSupport : MonoBehaviour
         float progress = Mathf.Clamp01((float)(ExperimentPauseManager.ActiveRealtime - currentLabelFadeStarted) /
             Mathf.Clamp(currentInputLabelFadeSeconds, 0.5f, 1f));
         currentInputLabel.color = Color.Lerp(currentLabelFadeColor, Color.white, progress);
-        SetCurrentHighlight(0f);
+        if (!MainStudySupport) SetCurrentHighlight(0f);
         if (progress >= 1f) ResetCurrentInputLabel("ControllerInputStarted");
     }
 
