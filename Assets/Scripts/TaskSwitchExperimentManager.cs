@@ -80,13 +80,21 @@ public partial class TaskSwitchExperimentManager : MonoBehaviour
         Timing4_SingleAxis = 11,
         Timing5_Immediate = 12,
         Timing6_OperatorInitiated = 13,
+        [InspectorName("A 強制（支援なし）")]
         MainImmediate_Unsupported = 14,
+        [InspectorName("B 強制（支援あり）")]
         MainImmediate_Supported = 15,
+        [InspectorName("C 任意（支援なし）")]
         MainOperatorInitiated_Unsupported = 16,
+        [InspectorName("D 任意（支援あり）")]
         MainOperatorInitiated_Supported = 17,
+        [InspectorName("E 3秒カウントダウン＋任意（支援なし）")]
         MainCountdown3s_Unsupported = 18,
+        [InspectorName("F 3秒カウントダウン＋任意（支援あり）")]
         MainCountdown3s_Supported = 19,
+        [InspectorName("G 片軸境界（支援なし）")]
         MainSingleAxis_Unsupported = 20,
+        [InspectorName("H 片軸境界（支援あり）")]
         MainSingleAxis_Supported = 21,
         Practice = 22
     }
