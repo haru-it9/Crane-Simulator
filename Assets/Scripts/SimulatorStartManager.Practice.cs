@@ -246,7 +246,8 @@ public partial class SimulatorStartManager
             practiceTimes[count - 2] <= practiceTrialTimeLimitSeconds &&
             duration <= practiceTrialTimeLimitSeconds &&
             IsPracticeTimeStable(practiceTimes[count - 3], practiceTimes[count - 2]) &&
-            IsPracticeTimeStable(practiceTimes[count - 2], practiceTimes[count - 1]);
+            IsPracticeTimeStable(practiceTimes[count - 2], practiceTimes[count - 1]) &&
+            IsPracticeTimeStable(practiceTimes[count - 3], practiceTimes[count - 1]);
 
         PreparePracticeTrial();
         if (practiceCompleted)
