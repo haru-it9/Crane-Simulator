@@ -22,17 +22,34 @@ public class LifMagAccumValueText : MonoBehaviour
     public float CurrentValue { get; private set; }
     private bool hasDefaultTextColor;
     private Color defaultTextColor;
+    private float supportHighlightStrength;
+    private Color supportHighlightColor;
 
     public void SetCognitiveSupportHighlight(float strength, Color highlightColor)
     {
+        supportHighlightStrength = Mathf.Clamp01(strength);
+        supportHighlightColor = highlightColor;
         if (valueText == null) valueText = GetComponent<Text>();
+        ApplyCognitiveSupportHighlight();
+    }
+
+    private void LateUpdate()
+    {
+        if (hasDefaultTextColor) ApplyCognitiveSupportHighlight();
+    }
+
+    private void ApplyCognitiveSupportHighlight()
+    {
         if (valueText == null) return;
         if (!hasDefaultTextColor)
         {
             defaultTextColor = valueText.color;
             hasDefaultTextColor = true;
         }
-        valueText.color = Color.Lerp(defaultTextColor, highlightColor, Mathf.Clamp01(strength));
+        CraneUnit crane = craneOperationManager != null ? craneOperationManager.CurrentCrane : null;
+        bool isAtTouchdown = crane != null && crane.IsDownwardMovementBlockedByTouchdown;
+        float strength = isAtTouchdown ? supportHighlightStrength : 0f;
+        valueText.color = Color.Lerp(defaultTextColor, supportHighlightColor, strength);
     }
 
     private void Start()
