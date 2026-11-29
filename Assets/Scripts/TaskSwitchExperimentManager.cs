@@ -740,8 +740,6 @@ public partial class TaskSwitchExperimentManager : MonoBehaviour
         pilotRequestClockLastRealtime = ExperimentPauseManager.ActiveRealtime;
         pilotRequestClockActive = false;
         mainStudyHeldSlot = -1;
-        int longImmediateWindow = IsMainStudy && switchMethod == TaskSwitchMethod.Immediate
-            ? FindLongestMainStudyMovementWindow() : -1;
         for (int window = 0; window < pilotRequestWindowStarts.Length; window++)
         {
             pilotRequestWindowStarts[window] = -1;
@@ -750,7 +748,7 @@ public partial class TaskSwitchExperimentManager : MonoBehaviour
             if (UsesTimingWorkProtocol)
                 fraction = (pilotTimingDelayBands[window] + fraction) / 3f;
             pilotRequestWindowDelays[window] = MainStudyUsesMovementAnchor
-                ? GetMainStudyMovementDelay(window, longImmediateWindow, fraction)
+                ? GetMainStudyMovementDelay(window, fraction)
                 : Mathf.Lerp(PilotWindowDelayMin, PilotWindowDelayMax, fraction);
         }
         pilotSourceExtensionStarted = false;
