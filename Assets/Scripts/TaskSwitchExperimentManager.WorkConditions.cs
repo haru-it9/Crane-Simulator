@@ -214,8 +214,8 @@ public partial class TaskSwitchExperimentManager
                 selected.Add(line.Substring(prefix.Length));
         }
 
-        if (selected.Count != PilotRequiredSourceCycles + 1)
-            throw new FormatException($"{routeResource}: {pilotCondition} のSource経路は{PilotRequiredSourceCycles}サイクル必要です。");
+        if (selected.Count != TimingSourceCycleLimit + 1)
+            throw new FormatException($"{routeResource}: {pilotCondition} のSource経路は{TimingSourceCycleLimit}サイクル必要です。");
 
         foreach (string rawLine in sharedLines)
         {
@@ -241,11 +241,12 @@ public partial class TaskSwitchExperimentManager
                 ? TaskSwitchConditionCsv.ParseSchedule(scheduleFile.text,targetTaskPattern,sourceTotalCycleCount)
                 : new List<TaskSwitchScheduleRow>();
             string workCsv = IsMainStudy ? BuildMainStudyWorkCsv(workFile) : workFile != null ? workFile.text : null;
-            var work = workCsv != null ? TaskSwitchConditionCsv.ParseWork(workCsv, SourceTotalCycleCount, pilotExperiment)
+            int sourceRouteCount = IsMainStudy ? TimingSourceCycleLimit : SourceTotalCycleCount;
+            var work = workCsv != null ? TaskSwitchConditionCsv.ParseWork(workCsv, sourceRouteCount, pilotExperiment)
                 : new List<TaskSwitchWorkCondition>();
             if (IsMainStudy)
             {
-                for (int cycle = 1; cycle <= PilotRequiredSourceCycles; cycle++)
+                for (int cycle = 1; cycle <= sourceRouteCount; cycle++)
                 {
                     var route = work.Find(c => c.role == "Source" && c.index == cycle);
                     if (route == null) throw new FormatException($"MainStudySourceRoutes: {pilotCondition} のSource {cycle} がありません。");

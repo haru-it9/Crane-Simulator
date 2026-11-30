@@ -8,9 +8,11 @@ MainImmediate_Supported,Source,3,4,-4,-4,6,1,1
 MainOperatorInitiated_Unsupported,Source,1,-4,-6,4,-4,2,2
 MainOperatorInitiated_Unsupported,Source,2,-4,4,4,0,1,1
 MainOperatorInitiated_Unsupported,Source,3,-4,-4,4,4,1,1
+MainOperatorInitiated_Unsupported,Source,4,-4,-2,4,0,1,1
 MainOperatorInitiated_Supported,Source,1,4,6,-4,4,2,2
 MainOperatorInitiated_Supported,Source,2,4,-4,-4,0,1,1
 MainOperatorInitiated_Supported,Source,3,4,4,-4,-4,1,1
+MainOperatorInitiated_Supported,Source,4,4,2,-4,0,1,1
 MainCountdown3s_Unsupported,Source,1,-4,-4,4,-2,1,1
 MainCountdown3s_Unsupported,Source,2,-4,4,4,0,1,1
 MainCountdown3s_Unsupported,Source,3,-4,-6,4,2,2,2
