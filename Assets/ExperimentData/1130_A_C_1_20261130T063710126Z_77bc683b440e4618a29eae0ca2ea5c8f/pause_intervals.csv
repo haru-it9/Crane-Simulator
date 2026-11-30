@@ -1,0 +1,7 @@
+﻿session_id,participant_id,block_id,experiment_run_index,pause_interval_index,start_s,end_s,duration_s,start_observed,end_observed,outcome,start_switch_index,end_switch_index,start_crane_index,end_crane_index,start_state,end_state,start_phase,start_step,end_phase,end_step
+20261130T063710126Z_77bc683b440e4618a29eae0ca2ea5c8f,,,1,1,0.027110,2.598718,2.571608,0,1,Resumed,0,0,-1,-1,Idle,Idle,,,,
+20261130T063710126Z_77bc683b440e4618a29eae0ca2ea5c8f,,,1,2,8.903744,9.826689,0.922946,1,1,Resumed,0,0,-1,-1,Idle,Idle,,,,
+20261130T063710126Z_77bc683b440e4618a29eae0ca2ea5c8f,,,2,3,10.058396,10.189695,0.131299,1,1,Resumed,0,0,-1,-1,Idle,Idle,,,,
+20261130T063710126Z_77bc683b440e4618a29eae0ca2ea5c8f,,,3,4,10.354972,10.475428,0.120456,1,1,Resumed,0,0,-1,-1,Idle,Idle,,,,
+20261130T063710126Z_77bc683b440e4618a29eae0ca2ea5c8f,,,4,5,10.590621,10.707901,0.117280,1,1,Resumed,0,0,-1,-1,Idle,Idle,,,,
+20261130T063710126Z_77bc683b440e4618a29eae0ca2ea5c8f,,,5,6,10.848701,11.800072,0.951371,1,0,LoggingStoppedWhilePaused,0,0,-1,-1,Idle,Idle,,,,
