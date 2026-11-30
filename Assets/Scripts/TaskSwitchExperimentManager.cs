@@ -140,7 +140,9 @@ public partial class TaskSwitchExperimentManager : MonoBehaviour
     public bool UsesUnguidedPilotFeedback => pilotExperiment &&
         (PilotTimingConditionNumber != 0 || (IsMainStudy && !MainStudySupportEnabled));
     private bool UsesTimingWorkProtocol => IsMainStudy || (pilotExperiment && PilotTimingConditionNumber != 0);
-    private int TimingSourceCycleLimit => IsMainStudy ? PilotRequiredSourceCycles : PilotTimingSourceCycleLimit;
+    private int TimingSourceCycleLimit => IsMainStudy
+        ? PilotRequiredSourceCycles + (UsesMainStudyOperatorQueue ? 1 : 0)
+        : PilotTimingSourceCycleLimit;
 
     [Header("本検証の要請タイミング")]
     [SerializeField, Min(0f)] private float mainStudyMinimumRequestDelaySeconds = 1f;
@@ -567,8 +569,15 @@ public partial class TaskSwitchExperimentManager : MonoBehaviour
         UpdatePilotRequestClock();
         UpdatePendingOperationInputUnlock();
         UpdatePilotRequestClock();
-        if (IsMainStudy && UpdateMainStudyWindowEnd()) return;
-        if (pilotExperiment && UpdatePilotRequestTimer()) return;
+        if (UsesMainStudyOperatorQueue)
+        {
+            if (UpdateMainStudyOperatorRequests()) return;
+        }
+        else
+        {
+            if (IsMainStudy && UpdateMainStudyWindowEnd()) return;
+            if (pilotExperiment && UpdatePilotRequestTimer()) return;
+        }
         if (TryCompleteHorizontalAxisBoundary()) return;
         // Resolve the deadline before a simultaneous confirmation press. Public UI
         // callbacks perform the same check, so expiration never counts as early choice.
@@ -740,6 +749,9 @@ public partial class TaskSwitchExperimentManager : MonoBehaviour
         pilotRequestClockLastRealtime = ExperimentPauseManager.ActiveRealtime;
         pilotRequestClockActive = false;
         mainStudyHeldSlot = -1;
+        mainStudyOperatorRequests.Clear();
+        mainStudyOperatorBacklogAtCycleLimit = false;
+        mainStudyOperatorPostReturnPhases = 0;
         for (int window = 0; window < pilotRequestWindowStarts.Length; window++)
         {
             pilotRequestWindowStarts[window] = -1;
@@ -818,7 +830,7 @@ public partial class TaskSwitchExperimentManager : MonoBehaviour
                     $"Condition={pilotCondition};Method={switchMethod};Support={MainStudySupportEnabled};SourceCycles={PilotRequiredSourceCycles};Switches={PilotRequiredSwitches};Target=Move1ToLiftUp;WindowEndFallback=True");
             string targetRows = shortPilotTargetOrder == null ? "Sequential" : string.Join(",", shortPilotTargetOrder);
             EmitEvent("PilotRunConfigured", FormattableString.Invariant(
-                $"PilotCondition={pilotCondition};TimingCondition={PilotTimingConditionNumber};NeutralCoordinateWeightAndCurrentText={UsesUnguidedPilotFeedback};SwitchMethod={switchMethod};ShortRun={pilotShortRun};SourceCycles={PilotRequiredSourceCycles};Switches={PilotRequiredSwitches};DeadlineApplies={switchMethod == TaskSwitchMethod.Countdown || switchMethod == TaskSwitchMethod.CountdownOperatorInitiated};DeadlineSeconds={CountdownSeconds};DeadlineIfAlreadySingleAxis={switchMethod == TaskSwitchMethod.SingleAxisBoundary};Support={pilotDirectionDisplay};DisplaySeconds={pilotDisplaySeconds};RequestIntervalMin={pilotMinimumRequestIntervalSeconds};RequestIntervalMax={pilotMaximumRequestIntervalSeconds};TimingSeed={pilotRequestTimingSeed};RequestDistribution={(pilotShortRun ? "OneRequestPerTwoPhases" : "RandomIntervalsAcrossPhases")};RequestWindowDelayMin={PilotWindowDelayMin};RequestWindowDelayMax={PilotWindowDelayMax};RequestAnchorSteps={(UsesTimingWorkProtocol ? string.Join(",", pilotTimingRequestSteps) : "")};SourceCycleLimit={(UsesTimingWorkProtocol ? TimingSourceCycleLimit.ToString() : "")};SourceExtension={(IsMainStudy ? "None" : UsesTimingWorkProtocol ? "WaitThroughFifthCycle" : "FourthCycleThroughLiftUpIfSwitchesPending")};WorkOrder={pilotWorkOrder};WorkOrderSeed={pilotOrderSeed};LongFirst={pilotLongFirst};TargetOrderSeed={pilotTargetOrderSeed};TargetRows={targetRows};WorkCsv={runWorkConditionsCsv?.name}"));
+                $"PilotCondition={pilotCondition};TimingCondition={PilotTimingConditionNumber};NeutralCoordinateWeightAndCurrentText={UsesUnguidedPilotFeedback};SwitchMethod={switchMethod};ShortRun={pilotShortRun};SourceCycles={PilotRequiredSourceCycles};Switches={PilotRequiredSwitches};DeadlineApplies={switchMethod == TaskSwitchMethod.Countdown || switchMethod == TaskSwitchMethod.CountdownOperatorInitiated};DeadlineSeconds={CountdownSeconds};DeadlineIfAlreadySingleAxis={switchMethod == TaskSwitchMethod.SingleAxisBoundary};Support={pilotDirectionDisplay};DisplaySeconds={pilotDisplaySeconds};RequestIntervalMin={pilotMinimumRequestIntervalSeconds};RequestIntervalMax={pilotMaximumRequestIntervalSeconds};TimingSeed={pilotRequestTimingSeed};RequestDistribution={(pilotShortRun ? "OneRequestPerTwoPhases" : "RandomIntervalsAcrossPhases")};RequestWindowDelayMin={PilotWindowDelayMin};RequestWindowDelayMax={PilotWindowDelayMax};RequestAnchorSteps={(UsesTimingWorkProtocol ? string.Join(",", pilotTimingRequestSteps) : "")};SourceCycleLimit={(UsesTimingWorkProtocol ? TimingSourceCycleLimit.ToString() : "")};SourceExtension={(UsesMainStudyOperatorQueue ? "DrainQueueThenTwoMajorPhases" : IsMainStudy ? "None" : UsesTimingWorkProtocol ? "WaitThroughFifthCycle" : "FourthCycleThroughLiftUpIfSwitchesPending")};WorkOrder={pilotWorkOrder};WorkOrderSeed={pilotOrderSeed};LongFirst={pilotLongFirst};TargetOrderSeed={pilotTargetOrderSeed};TargetRows={targetRows};WorkCsv={runWorkConditionsCsv?.name}"));
         }
         StartSecondarySubtask();
         EmitEvent("SourceOperationStarted");
@@ -906,15 +918,15 @@ public partial class TaskSwitchExperimentManager : MonoBehaviour
         else if (phase != CraneStatusManager.WorkPhase.LiftUp)
             return;
 
-        if (completedSwitchCount != slot) return;
-        mainStudyHeldSlot = slot;
-        string detail = $"SwitchIndex={slot + 1};Cycle={cycleNumber};Phase={phase}";
-        if (switchMethod == TaskSwitchMethod.OperatorInitiated)
+        if (UsesMainStudyOperatorQueue)
         {
-            EmitEvent("MainStudyWindowRequestReserved", detail);
+            QueueMainStudyOperatorRequest(slot, "MainStudyWindowEnd");
             return;
         }
 
+        if (completedSwitchCount != slot) return;
+        mainStudyHeldSlot = slot;
+        string detail = $"SwitchIndex={slot + 1};Cycle={cycleNumber};Phase={phase}";
         controller.RequestHoldAfterCurrentPhase();
         EmitEvent("MainStudyWindowHeld", detail);
     }
@@ -1002,6 +1014,14 @@ public partial class TaskSwitchExperimentManager : MonoBehaviour
         CraneWorkCycleController controller, CraneStatusManager.WorkPhase phase, int cycleNumber)
     {
         HoldMainStudyWindowEnd(controller, phase, cycleNumber);
+        if (UsesMainStudyOperatorQueue && controller == sourceCycleController &&
+            mainStudyOperatorBacklogAtCycleLimit && completedSwitchCount == PilotRequiredSwitches &&
+            cycleNumber > PilotRequiredSourceCycles)
+        {
+            mainStudyOperatorPostReturnPhases++;
+            if (mainStudyOperatorPostReturnPhases == 2) CompleteExperiment();
+            return;
+        }
         if (!pilotExperiment || !pilotShortRun || !pilotSourceExtensionStarted ||
             controller != sourceCycleController || cycleNumber != PilotRequiredSourceCycles + 1 ||
             phase != CraneStatusManager.WorkPhase.LiftUp)
@@ -1023,6 +1043,8 @@ public partial class TaskSwitchExperimentManager : MonoBehaviour
 
     private void TryCompletePilotExperiment()
     {
+        if (UsesMainStudyOperatorQueue && mainStudyOperatorBacklogAtCycleLimit) return;
+
         if (UsesTimingWorkProtocol && sourceCycleController != null)
         {
             int cycles = sourceCycleController.CompletedCycleCount;
@@ -1043,6 +1065,15 @@ public partial class TaskSwitchExperimentManager : MonoBehaviour
     private void HandleSourceCycleCompleted(CraneWorkCycleController controller, int completedCycles)
     {
         if (controller != sourceCycleController) return;
+        if (UsesMainStudyOperatorQueue && completedCycles == PilotRequiredSourceCycles &&
+            completedSwitchCount < PilotRequiredSwitches)
+        {
+            mainStudyOperatorBacklogAtCycleLimit = true;
+            controller.RequestHoldAfterCurrentPhase();
+            craneOperationManager.SetTaskSwitchOperationInputLocked(true);
+            EmitEvent("MainStudyOperatorBacklogAtCycleLimit",
+                $"Pending={PilotRequiredSwitches - completedSwitchCount}");
+        }
         if (pilotExperiment && pilotShortRun && !UsesTimingWorkProtocol &&
             completedCycles == PilotRequiredSourceCycles && completedSwitchCount < PilotRequiredSwitches)
         {
@@ -2400,12 +2431,16 @@ public partial class TaskSwitchExperimentManager : MonoBehaviour
 
         // A scheduled extension remains resumable until its LiftUp completes.
         // Once finished, confirmation closes the switch without starting Move2.
-        bool sourceAlreadyComplete = pilotExperiment && pilotShortRun && sourceCycleController != null &&
+        bool sourceAlreadyComplete = !UsesMainStudyOperatorQueue &&
+            pilotExperiment && pilotShortRun && sourceCycleController != null &&
             (!UsesTimingWorkProtocol || currentSwitchIndex >= PilotRequiredSwitches) &&
             (pilotSourceExtensionCompleted || (!pilotSourceExtensionStarted &&
                 sourceCycleController.CompletedCycleCount >= PilotRequiredSourceCycles));
         string resumeDetail = pilotSourceExtensionCompleted ? "SourceExtensionCompleted" : "SourceCyclesAlreadyCompleted";
-        if (!sourceAlreadyComplete && !TryResumeSourceWorkAfterReturn(out resumeDetail))
+        bool keepSourceAtBoundary = UsesMainStudyOperatorQueue && mainStudyOperatorBacklogAtCycleLimit &&
+            currentSwitchIndex < PilotRequiredSwitches && sourceCycleController.IsWaitingAtBoundary;
+        if (keepSourceAtBoundary) resumeDetail = "WaitingForRemainingSwitchRequests";
+        if (!sourceAlreadyComplete && !keepSourceAtBoundary && !TryResumeSourceWorkAfterReturn(out resumeDetail))
         {
             pendingOperationInputUnlock = false;
             confirmationAcceptedUntilRealtime = 0f;
@@ -2970,6 +3005,10 @@ public partial class TaskSwitchExperimentManager : MonoBehaviour
         if (!Input.GetButton(confirmationInputButton) && !IsSourceReturnInputHeld())
         {
             pendingOperationInputUnlock = false;
+            if (UsesMainStudyOperatorQueue && mainStudyOperatorBacklogAtCycleLimit &&
+                currentState == TaskSwitchExperimentState.OperatingSource &&
+                completedSwitchCount < PilotRequiredSwitches)
+                return;
 
             if (craneOperationManager != null)
             {
@@ -3119,6 +3158,9 @@ public partial class TaskSwitchExperimentManager : MonoBehaviour
             $"{switchMethod} / {currentState}\n" +
             $"Switch: {currentSwitchIndex}  " +
             $"Completed: {completedSwitchCount}\n" +
+            (UsesMainStudyOperatorQueue
+                ? $"Pending: {Mathf.Max(0, mainStudyOperatorRequests.Count - completedSwitchCount)}\n"
+                : "") +
             $"Source: {sourceCondition.workPhase}, " +
             $"{sourceCondition.errorType}  ->  " +
             $"Target: " +

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 public partial class TaskSwitchExperimentManager
@@ -9,6 +10,39 @@ public partial class TaskSwitchExperimentManager
     private CraneOperationManager mainStudyMovementInputSource;
     private string mainStudyDeferredSwitchDetail;
     private bool mainStudyDeferredOperatorConfirmation;
+    private readonly List<string> mainStudyOperatorRequests = new List<string>();
+    private bool mainStudyOperatorBacklogAtCycleLimit;
+    private int mainStudyOperatorPostReturnPhases;
+
+    private bool UsesMainStudyOperatorQueue => IsMainStudy && switchMethod == TaskSwitchMethod.OperatorInitiated;
+
+    private void QueueMainStudyOperatorRequest(int window, string trigger)
+    {
+        if (window != mainStudyOperatorRequests.Count || window >= PilotRequiredSwitches) return;
+
+        string detail = FormattableString.Invariant(
+            $"RequestTrigger={trigger};NominalSlotCycle={window / 2 + 1};HorizontalAxesAtRequest={ReadSourceHorizontalAxes()};QueuedAtActiveRealtime={ExperimentPauseManager.ActiveRealtime:F6}");
+        mainStudyOperatorRequests.Add(detail);
+        EmitEvent("MainStudyOperatorRequestQueued",
+            $"QueuedSwitchIndex={window + 1};Pending={mainStudyOperatorRequests.Count - completedSwitchCount};{detail}");
+        UpdateStateText();
+    }
+
+    private bool UpdateMainStudyOperatorRequests()
+    {
+        int window = mainStudyOperatorRequests.Count;
+        if (pilotRequestClockActive && window < PilotRequiredSwitches &&
+            pilotRequestWindowStarts[window] >= 0 &&
+            pilotRequestClock >= pilotRequestWindowStarts[window] + pilotRequestWindowDelays[window])
+        {
+            QueueMainStudyOperatorRequest(window, "AcceptedHorizontalMovement");
+        }
+
+        if (!CanRequestSwitch || completedSwitchCount >= mainStudyOperatorRequests.Count) return false;
+
+        RequestSwitchCore(mainStudyOperatorRequests[completedSwitchCount]);
+        return currentState == TaskSwitchExperimentState.WaitingForOperatorSwitch;
+    }
 
     private bool MainStudyUsesMovementAnchor => IsMainStudy &&
         (switchMethod == TaskSwitchMethod.Immediate || switchMethod == TaskSwitchMethod.CountdownOperatorInitiated ||
@@ -52,7 +86,9 @@ public partial class TaskSwitchExperimentManager
 
     private void HandleMainStudyMovementInput(CraneOperationManager manager, Vector3 movement, float spread)
     {
-        if (!MainStudyUsesMovementAnchor || !CanRequestSwitch ||
+        bool canAnchor = CanRequestSwitch || (UsesMainStudyOperatorQueue &&
+            currentState == TaskSwitchExperimentState.WaitingForOperatorSwitch);
+        if (!MainStudyUsesMovementAnchor || !canAnchor ||
             manager.CurrentCraneIndex != sourceCondition.craneIndex || sourceCycleController == null ||
             sourceWorkPhaseTracker == null || !sourceWorkPhaseTracker.IsMonitoring ||
             sourceWorkPhaseTracker.IsMajorPhaseCompleted || (movement.x == 0f && movement.z == 0f)) return;
@@ -61,7 +97,9 @@ public partial class TaskSwitchExperimentManager
         if (phase != CraneStatusManager.WorkPhase.Move1 && phase != CraneStatusManager.WorkPhase.Move2) return;
         int cycle = sourceCycleController.CurrentCycleNumber;
         int window = (cycle - 1) * 2 + (phase == CraneStatusManager.WorkPhase.Move1 ? 0 : 1);
-        if (window != completedSwitchCount || pilotRequestWindowStarts[window] >= 0) return;
+        int nextWindow = UsesMainStudyOperatorQueue ? mainStudyOperatorRequests.Count : completedSwitchCount;
+        if (window < 0 || window >= PilotRequiredSwitches || window != nextWindow ||
+            pilotRequestWindowStarts[window] >= 0) return;
 
         if (switchMethod == TaskSwitchMethod.SingleAxisBoundary)
         {
