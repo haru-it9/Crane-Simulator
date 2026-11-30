@@ -29940,7 +29940,7 @@ MonoBehaviour:
   craneOperationManager: {fileID: 1612894383}
   craneRegistry: {fileID: 2123578659}
   interventionScenarioManager: {fileID: 1123226829}
-  switchMethod: 8
+  switchMethod: 3
   sourceCondition:
     craneIndex: 0
     taskName: Source Task
@@ -29962,10 +29962,10 @@ MonoBehaviour:
   countdownSeconds: 5
   operatorSwitchDeadlineSeconds: 10
   pilotExperiment: 1
-  pilotCondition: 22
-  pilotDirectionDisplay: 4
+  pilotCondition: 16
+  pilotDirectionDisplay: 0
   pilotDisplaySeconds: 2
-  pilotSwitchDeadlineSeconds: 3
+  pilotSwitchDeadlineSeconds: 0
   pilotWorkOrder: 0
   pilotLongFirst: 0
   pilotOrderSeed: 0
@@ -183243,8 +183243,7 @@ MonoBehaviour:
   practiceAlternatePickupWorld: {x: 4, y: 2}
   practiceStartLocalY: -1.56
   practiceDisplayOrigin: {x: 0.5, y: -0.5}
-  practiceStableChangePercent: 10
-  practiceMaximumTrialSeconds: 35
+  practiceTrialTimeLimitSeconds: 35
   practiceStatusText: {fileID: 0}
   practiceModeSettings: {fileID: 0}
 --- !u!4 &2080963383
