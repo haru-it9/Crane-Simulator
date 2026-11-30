@@ -1,0 +1,5 @@
+﻿session_id,participant_id,block_id,experiment_run_index,cycle_instance_id,crane_index,cycle_number,switch_index_at_start,first_phase,outcome,start_s,end_s,elapsed_s,monitoring_s,control_available_s,global_pause_s,steps_completed,weight_invalidations,current_drop_events,rollbacks,duration_sampled_until_s
+20261130T061902242Z_c96b5f34adea41ab95b15b0647a28d69,,,1,1,0,1,0,Move1,Completed,3.906207,69.507973,65.601766,65.393477,65.393477,0.000000,10,0,4,0,69.479214
+20261130T061902242Z_c96b5f34adea41ab95b15b0647a28d69,,,1,3,1,1,1,Move1,Completed,69.976727,91.689838,21.713111,21.606986,21.587930,0.000000,5,0,0,0,91.640853
+20261130T061902242Z_c96b5f34adea41ab95b15b0647a28d69,,,1,2,0,2,1,Move1,Completed,69.565041,149.105370,79.540328,55.335768,55.223522,0.000000,10,0,3,0,149.081162
+20261130T061902242Z_c96b5f34adea41ab95b15b0647a28d69,,,1,4,0,3,1,Move1,Completed,149.156288,213.782046,64.625758,64.433171,64.433171,0.000000,10,0,3,0,213.769538
