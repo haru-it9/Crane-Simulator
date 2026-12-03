@@ -1,0 +1,16 @@
+﻿recorded_at,elapsed_seconds,row_kind,sdk_timestamp_us,gaze_x_px,gaze_y_px,normalized_x,normalized_y,valid,in_screen,connected,status,monitor_name,monitor_left,monitor_top,monitor_width,monitor_height
+2026-12-03T07:27:28.884941Z,0.002405,status,,,,,,0,0,0,disconnected,\\.\DISPLAY2,926,-1088,1920,1080
+2026-12-03T07:27:29.898036Z,1.015500,status,,,,,,0,0,0,disconnected,\\.\DISPLAY2,926,-1088,1920,1080
+2026-12-03T07:27:30.912565Z,2.030050,status,,,,,,0,0,0,disconnected,\\.\DISPLAY2,926,-1088,1920,1080
+2026-12-03T07:27:31.914187Z,3.031672,status,,,,,,0,0,0,disconnected,\\.\DISPLAY2,926,-1088,1920,1080
+2026-12-03T07:27:32.914923Z,4.032426,status,,,,,,0,0,0,disconnected,\\.\DISPLAY2,926,-1088,1920,1080
+2026-12-03T07:27:33.919729Z,5.037219,status,,,,,,0,0,0,disconnected,\\.\DISPLAY2,926,-1088,1920,1080
+2026-12-03T07:27:34.932872Z,6.050361,status,,,,,,0,0,0,disconnected,\\.\DISPLAY2,926,-1088,1920,1080
+2026-12-03T07:27:35.948023Z,7.065508,status,,,,,,0,0,0,disconnected,\\.\DISPLAY2,926,-1088,1920,1080
+2026-12-03T07:27:36.952174Z,8.069662,status,,,,,,0,0,0,disconnected,\\.\DISPLAY2,926,-1088,1920,1080
+2026-12-03T07:27:37.959351Z,9.076875,status,,,,,,0,0,0,disconnected,\\.\DISPLAY2,926,-1088,1920,1080
+2026-12-03T07:27:38.962110Z,10.079603,status,,,,,,0,0,0,disconnected,\\.\DISPLAY2,926,-1088,1920,1080
+2026-12-03T07:27:39.962820Z,11.080306,status,,,,,,0,0,0,disconnected,\\.\DISPLAY2,926,-1088,1920,1080
+2026-12-03T07:27:40.967651Z,12.085152,status,,,,,,0,0,0,disconnected,\\.\DISPLAY2,926,-1088,1920,1080
+2026-12-03T07:27:41.974758Z,13.092264,status,,,,,,0,0,0,disconnected,\\.\DISPLAY2,926,-1088,1920,1080
+2026-12-03T07:27:42.989869Z,14.107354,status,,,,,,0,0,0,disconnected,\\.\DISPLAY2,926,-1088,1920,1080
