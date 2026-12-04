@@ -1,0 +1,2 @@
+﻿session_id,participant_id,block_id,experiment_run_index,pause_interval_index,start_s,end_s,duration_s,start_observed,end_observed,outcome,start_switch_index,end_switch_index,start_crane_index,end_crane_index,start_state,end_state,start_phase,start_step,end_phase,end_step
+20261204T055012695Z_1dc9c777f3754af0b536a8b4b0ae267f,,,1,1,0.028747,2.272895,2.244148,0,1,Resumed,0,0,-1,-1,Idle,Idle,,,,
